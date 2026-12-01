@@ -25,6 +25,9 @@ export const ROLE_PERMISSIONS = {
     "housekeeping.skipInspection",
     "enquiries.manage",
     "activityLog.view",
+    "guestRegister.skip",
+    "guestRegister.reveal",
+    "guestRegister.report",
   ],
   ADMIN: [
     "content.manage",
@@ -44,6 +47,9 @@ export const ROLE_PERMISSIONS = {
     "housekeeping.skipInspection",
     "enquiries.manage",
     "activityLog.view",
+    "guestRegister.skip",
+    "guestRegister.reveal",
+    "guestRegister.report",
   ],
   STAFF: [
     "bookings.manage",

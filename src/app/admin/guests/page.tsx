@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
-import { requirePagePermission } from "@/lib/auth";
+import { can, requirePagePermission } from "@/lib/auth";
 import { ADMIN_SECTIONS } from "@/lib/admin-nav";
 import { formatStayDate } from "@/lib/booking/dates";
 import { ContactPhone } from "@/components/admin/contact-phone";
@@ -18,7 +18,7 @@ export default async function GuestsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requirePagePermission(ADMIN_SECTIONS.guests.permission);
+  const viewer = await requirePagePermission(ADMIN_SECTIONS.guests.permission);
   const sp = await searchParams;
   const q = ((Array.isArray(sp.q) ? sp.q[0] : sp.q) ?? "").trim().slice(0, 100);
   const pageParam = Number(Array.isArray(sp.page) ? sp.page[0] : sp.page);
@@ -64,7 +64,11 @@ export default async function GuestsPage({
 
   return (
     <>
-      <PageHeader title="Guests" description="Everyone who has booked or requested a stay, with their stay history." />
+      <PageHeader
+        title="Guests"
+        description="Everyone who has booked or requested a stay, with their stay history."
+        actions={can(viewer.role, "guestRegister.report") ? <Link href="/admin/guests/register" className={buttonClasses({ variant: "secondary", className: "min-h-11" })}>Guest register</Link> : undefined}
+      />
 
       <form method="get" className="mb-6 flex flex-wrap items-end gap-3 rounded-lg border border-forest/10 bg-white p-4">
         <div className="w-full max-w-md">

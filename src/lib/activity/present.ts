@@ -7,7 +7,7 @@
  * an email address or phone number is replaced.
  */
 
-const HIDDEN_KEY = /e-?mail|phone|mobile|whats?app|password|token|hash|special_?requests|internal_?notes|guest_?notes/i;
+const HIDDEN_KEY = /e-?mail|phone|mobile|whats?app|password|token|hash|special_?requests|internal_?notes|guest_?notes|id_?number|visa|passport|nationality|purpose_?of_?visit/i;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const PHONE_CANDIDATE = /\+?\d[\d\s().-]{7,}\d/g;
 /** Not phone numbers, even though they are long digit runs. */

@@ -34,6 +34,7 @@ export default async function TodayPage() {
   const canEnquiries = can(user.role, "enquiries.manage");
   const canInventory = can(user.role, "inventory.recordMovements");
   const canHousekeeping = can(user.role, "housekeeping.work");
+  const canSkipRegister = can(user.role, "guestRegister.skip");
 
   const [today, lowStock, newEnquiries, placeholders, board] = await Promise.all([
     loadToday(db, user.role),
@@ -44,6 +45,9 @@ export default async function TodayPage() {
   ]);
   const housekeeping = todayHousekeeping(board);
   const dateLabel = formatInTimeZone(parseDateOnly(today.date)!, "UTC", "EEEE, d MMMM yyyy");
+  // Arrivals with no register entry yet start check-in with the register form.
+  const registerFor = (r: (typeof today.arrivals)[number]) =>
+    r.registered ? undefined : { reservationId: r.id, guestName: r.guestName, canSkip: canSkipRegister, rooms: r.lines.map((l) => ({ bookingId: l.id, label: lineName(l) })) };
   const arrivalsToDo = today.arrivals.filter((r) => r.lines.some((l) => l.status !== "CHECKED_IN")).length;
   const departuresToDo = today.departures.filter((r) => r.lines.some((l) => l.status === "CHECKED_IN")).length;
 
@@ -84,7 +88,7 @@ export default async function TodayPage() {
                     {r.lines.map((l) => (
                       <LineItem key={l.id} line={l}>
                         {canStatus && l.status === "CONFIRMED" && (
-                          <CheckInButton bookingIds={[l.id]} room={lineName(l)} warning={l.roomStatus ? roomWarning(l) : undefined} />
+                          <CheckInButton bookingIds={[l.id]} room={lineName(l)} warning={l.roomStatus ? roomWarning(l) : undefined} register={registerFor(r)} />
                         )}
                         {canStatus && l.status === "PENDING" && (
                           <AssignConfirm bookingId={l.id} rooms={today.freeRooms[l.id] ?? []} typeName={l.roomTypeName} />
@@ -94,7 +98,7 @@ export default async function TodayPage() {
                   </ul>
                   {canStatus && confirmed.length > 1 && (
                     <div className="mt-2">
-                      <CheckInButton bookingIds={confirmed.map((l) => l.id)} all warning={allWarning(confirmed)} />
+                      <CheckInButton bookingIds={confirmed.map((l) => l.id)} all warning={allWarning(confirmed)} register={registerFor(r)} />
                     </div>
                   )}
                 </Row>

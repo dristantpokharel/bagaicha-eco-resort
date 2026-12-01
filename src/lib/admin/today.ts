@@ -5,6 +5,7 @@ import { can } from "@/lib/auth/permissions";
 import { findFreeRooms, OCCUPYING_STATUSES } from "@/lib/booking/availability";
 import { addDays, nightsBetween, toDateOnlyString } from "@/lib/booking/dates";
 import { todayInResort } from "@/lib/dates";
+import { needsRegister } from "@/lib/register/service";
 
 export const PENDING_SHOWN = 10;
 export const NEXT_DAYS = 7;
@@ -27,6 +28,8 @@ export type TodayReservation = {
   checkIn: string;
   checkOut: string;
   nights: number;
+  /** The guest register entry exists (completed or skipped), so check-in can go ahead. */
+  registered: boolean;
   lines: TodayLine[];
   /** Pending requests only: how long it has waited, e.g. "3 hours". */
   waiting?: string;
@@ -84,6 +87,7 @@ const reservationSelect = {
   checkIn: true,
   checkOut: true,
   createdAt: true,
+  registration: { select: { status: true } },
   bookings: {
     select: {
       id: true,
@@ -109,6 +113,7 @@ function toReservation(r: Row, statuses: readonly BookingStatus[], now: Date, wi
     checkIn: toDateOnlyString(r.checkIn),
     checkOut: toDateOnlyString(r.checkOut),
     nights: nightsBetween(r.checkIn, r.checkOut),
+    registered: !needsRegister(r.registration?.status),
     lines: r.bookings
       .filter((b) => statuses.includes(b.status))
       .map((b) => ({

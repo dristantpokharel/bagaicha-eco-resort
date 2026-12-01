@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { FormMessage, Select } from "@/components/ui/form";
 import type { ActionResult } from "@/lib/actions";
 import type { FreeRoom } from "@/lib/admin/today";
+import { RegisterLauncher } from "@/components/register/register-launcher";
+import type { RegisterRoom } from "@/components/register/register-form";
 import { checkInLine, checkOutLine, confirmAllLines, confirmLine } from "./bookings/actions";
 
 type Action = (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
@@ -87,7 +89,33 @@ function RunButton({
   );
 }
 
-export function CheckInButton({ bookingIds, room, all, warning }: { bookingIds: string[]; room?: string; all?: boolean; warning?: string }) {
+/** What the guest register needs when the stay has no entry yet: check-in then starts with the register form. */
+export type RegisterContext = { reservationId: string; guestName: string; rooms: RegisterRoom[]; canSkip: boolean };
+
+export function CheckInButton({ bookingIds, room, all, warning, register }: { bookingIds: string[]; room?: string; all?: boolean; warning?: string; register?: RegisterContext }) {
+  if (register) {
+    return (
+      <RegisterLauncher
+        {...register}
+        label={all ? `Check in all (${bookingIds.length})` : "Check in"}
+        title="Guest register, then check in"
+        submitLabel={warning ? "Save register" : "Save and check in"}
+        variant={all ? "secondary" : "primary"}
+        ariaLabel={room ? `Check in ${room}` : undefined}
+        afterSave={async () => {
+          // A room-status warning must be seen first: leave the check-in itself to the (now plain) Check in button.
+          if (warning) return "Register saved. Tap Check in to continue.";
+          for (const bookingId of bookingIds) {
+            const data = new FormData();
+            data.set("bookingId", bookingId);
+            const result = await checkInLine(null, data);
+            if (!result.ok) return `Register saved. ${result.error}`;
+          }
+          return bookingIds.length === 1 ? "Guests checked in." : `Checked in ${bookingIds.length} rooms.`;
+        }}
+      />
+    );
+  }
   return (
     <RunButton
       action={checkInLine}

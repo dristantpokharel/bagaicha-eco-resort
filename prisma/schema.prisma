@@ -55,6 +55,11 @@ enum InvoicePaymentMethod {
   BANK_TRANSFER
 }
 
+enum RegistrationStatus {
+  COMPLETED
+  SKIPPED
+}
+
 enum EnquiryType {
   STAY
   EVENT
@@ -148,14 +153,16 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  reservationsCreated Reservation[]   @relation("ReservationCreatedBy")
-  invoicesIssued      Invoice[]       @relation("InvoiceIssuedBy")
-  invoicesVoided      Invoice[]       @relation("InvoiceVoidedBy")
-  roomBlocks          RoomBlock[]
-  stockMovements      StockMovement[]
-  activityLogs        ActivityLog[]
-  roomTasks           RoomTask[]
-  bookingExtras       BookingExtra[]
+  reservationsCreated  Reservation[]       @relation("ReservationCreatedBy")
+  invoicesIssued       Invoice[]           @relation("InvoiceIssuedBy")
+  invoicesVoided       Invoice[]           @relation("InvoiceVoidedBy")
+  roomBlocks           RoomBlock[]
+  stockMovements       StockMovement[]
+  activityLogs         ActivityLog[]
+  roomTasks            RoomTask[]
+  bookingExtras        BookingExtra[]
+  registrationsDone    GuestRegistration[] @relation("RegistrationCompletedBy")
+  registrationsSkipped GuestRegistration[] @relation("RegistrationSkippedBy")
 
   @@map("users")
 }
@@ -318,7 +325,8 @@ model Guest {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  reservations Reservation[]
+  reservations  Reservation[]
+  registrations GuestRegistration[]
 
   @@index([email])
   @@index([phone])
@@ -349,11 +357,12 @@ model Reservation {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  guest          Guest     @relation(fields: [guestId], references: [id], onDelete: Restrict)
-  createdBy      User?     @relation("ReservationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  guest          Guest              @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  createdBy      User?              @relation("ReservationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   bookings       Booking[]
   invoices       Invoice[]
-  linkedInvoices Invoice[] @relation("InvoiceLinkedReservation")
+  linkedInvoices Invoice[]          @relation("InvoiceLinkedReservation")
+  registration   GuestRegistration?
 
   @@index([guestId])
   @@index([checkIn, checkOut])
@@ -395,6 +404,7 @@ model Booking {
   stockMovements StockMovement[]
   roomTasks      RoomTask[]
   extras         BookingExtra[]
+  registerExtras RegisterExtraGuest[]
 
   @@index([status])
   @@index([checkIn, checkOut])
@@ -504,6 +514,70 @@ model HomepageSlot {
 
   @@index([slot])
   @@map("homepage_slots")
+}
+
+// ─── Guest register ──────────────────────────────────────────────────────────
+
+/// The register entry for a stay's main guest, completed at check-in (or skipped by an Admin with a reason).
+/// Sensitive: never copied into the activity log, search, emails or exports (the register report is the one
+/// place it appears, behind its own permission). `idNumber` is stored through src/lib/register/id-storage.ts so
+/// encryption at rest can be added without touching the screens. The field list lives in src/config/guest-register.ts;
+/// every field except the three below is kept in `details`.
+model GuestRegistration {
+  id            String             @id @default(cuid())
+  reservationId String             @unique
+  guestId       String
+  status        RegistrationStatus
+  nationality   String?
+  idType        String?
+  idNumber      String?
+  /// Other configured fields by name (address, purpose of visit, visa number and expiry …).
+  details       Json               @default("{}")
+  skipReason    String?
+  completedById String?
+  skippedById   String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  reservation Reservation          @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  guest       Guest                @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  completedBy User?                @relation("RegistrationCompletedBy", fields: [completedById], references: [id], onDelete: Restrict)
+  skippedBy   User?                @relation("RegistrationSkippedBy", fields: [skippedById], references: [id], onDelete: Restrict)
+  extras      RegisterExtraGuest[]
+
+  @@index([guestId])
+  @@index([createdAt])
+  @@map("guest_registrations")
+}
+
+/// An additional guest in one room of the stay (optional).
+model RegisterExtraGuest {
+  id             String   @id @default(cuid())
+  registrationId String
+  bookingId      String
+  name           String
+  nationality    String?
+  idType         String?
+  idNumber       String?
+  details        Json     @default("{}")
+  createdAt      DateTime @default(now())
+
+  registration GuestRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  booking      Booking           @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([registrationId])
+  @@index([bookingId])
+  @@map("register_extra_guests")
+}
+
+/// Single row (id = 1). Retention is unset until the owner decides: nothing is removed automatically.
+model RegisterSettings {
+  id              Int      @id @default(1)
+  /// Register entries for stays that ended more than this many months ago may be purged by hand.
+  retentionMonths Int?
+  updatedAt       DateTime @updatedAt
+
+  @@map("register_settings")
 }
 
 // ─── Content ─────────────────────────────────────────────────────────────────

@@ -23,6 +23,7 @@ import { checkInWarning } from "@/lib/housekeeping/status";
 import { formatQuantityWithUnit } from "@/lib/inventory/format";
 import { LineCard, type LineView } from "./line-card";
 import { ReservationActions } from "./reservation-actions";
+import { RegisterPanel } from "./register-panel";
 import { ReservationEditForm } from "./reservation-edit-form";
 import { InvoiceIssueForm } from "./invoice-issue-form";
 
@@ -218,6 +219,13 @@ export default async function ReservationPage({
               )}
             </dl>
           </Card>
+
+          <RegisterPanel
+            reservationId={reservation.id}
+            guestName={reservation.guestName}
+            role={user.role}
+            rooms={reservation.bookings.filter((b) => b.status !== "CANCELLED").map((b) => ({ bookingId: b.id, label: b.room?.name ? `${b.roomType.name} · ${b.room.name}` : b.roomType.name }))}
+          />
 
           <Card title={`Rooms (${reservation.bookings.length})`}>
             <ul className="-mx-5 divide-y divide-forest/10 border-y border-forest/10">

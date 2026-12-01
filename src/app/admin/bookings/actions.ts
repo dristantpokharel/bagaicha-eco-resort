@@ -1,5 +1,6 @@
 "use server";
 
+import { assertRegisteredForCheckIn } from "@/lib/register/service";
 import { revalidatePath } from "next/cache";
 import { revalidateAvailability } from "@/lib/booking/availability-data";
 import { redirect } from "next/navigation";
@@ -442,6 +443,8 @@ export async function checkInLine(_prev: ActionResult | null, formData: FormData
       change: (tx) =>
         transitionLine(tx, bookingId, "CHECKED_IN", async (line) => {
           if (line.checkIn > todayInResort()) throw new ActionError(`Check-in opens on ${formatStayDate(line.checkIn)}.`);
+          // The guest register must be completed (or skipped by an Admin with a reason) first. Checked in the same transaction.
+          await assertRegisteredForCheckIn(tx, line.reservationId);
           return { checkedInAt: new Date() };
         }, actor.id),
     });
