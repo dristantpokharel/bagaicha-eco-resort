@@ -41,8 +41,25 @@ export const NAV_GROUPS: readonly { label: string; keys: readonly AdminSectionKe
 /** The phone tab bar; everything else sits behind "More". */
 export const TAB_KEYS: readonly AdminSectionKey[] = ["dashboard", "bookings", "calendar", "inventory"];
 
+/** Each group's accent (a token in globals.css) and the dot shape that marks it, so color is never the only cue. */
+export type GroupAccent = "front" | "property" | "website" | "settings";
+export type DotShape = "circle" | "square" | "diamond" | "triangle";
+
+export const GROUP_ACCENTS: Record<string, { accent: GroupAccent; dot: DotShape }> = {
+  "Front desk": { accent: "front", dot: "circle" },
+  Property: { accent: "property", dot: "square" },
+  Website: { accent: "website", dot: "diamond" },
+  Settings: { accent: "settings", dot: "triangle" },
+};
+
+/** The accent of the group a section belongs to. */
+export function accentOf(key: AdminSectionKey): { accent: GroupAccent; dot: DotShape } {
+  const group = NAV_GROUPS.find((g) => g.keys.includes(key));
+  return GROUP_ACCENTS[group?.label ?? "Front desk"];
+}
+
 export type NavItem = { key: AdminSectionKey; href: string; label: string };
-export type NavGroup = { label: string; items: NavItem[] };
+export type NavGroup = { label: string; accent: GroupAccent; dot: DotShape; items: NavItem[] };
 
 const allowed = (role: Role, section: AdminSection) => !section.permission || can(role, section.permission);
 
@@ -50,6 +67,7 @@ const allowed = (role: Role, section: AdminSection) => !section.permission || ca
 export function visibleNavGroups(role: Role): NavGroup[] {
   return NAV_GROUPS.map((group) => ({
     label: group.label,
+    ...GROUP_ACCENTS[group.label],
     items: group.keys
       .filter((key) => allowed(role, ADMIN_SECTIONS[key]))
       .map((key) => ({ key, href: ADMIN_SECTIONS[key].href, label: ADMIN_SECTIONS[key].label })),
@@ -63,7 +81,7 @@ export function phoneNav(role: Role): { tabs: NavItem[]; more: NavGroup[] } {
   const tabs = TAB_KEYS.flatMap((key) => items.filter((item) => item.key === key));
   const inTabs = new Set(tabs.map((t) => t.key));
   const more = groups
-    .map((g) => ({ label: g.label, items: g.items.filter((item) => !inTabs.has(item.key)) }))
+    .map((g) => ({ ...g, items: g.items.filter((item) => !inTabs.has(item.key)) }))
     .filter((g) => g.items.length > 0);
   return { tabs, more };
 }

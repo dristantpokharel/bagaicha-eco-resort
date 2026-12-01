@@ -23,6 +23,14 @@
   --color-charcoal: var(--color-ink);
   --color-charcoal-light: var(--color-ink-muted);
 
+  /* Admin navigation group accents. Front desk and Property reuse brand tokens; Website (earth) and
+     Settings (slate teal) are the two additions, kept out of amber/red because those mean warning/error.
+     Each is at least 5.4:1 on white and on its own 12% tint (checked in src/lib/admin-nav.test.ts). */
+  --color-nav-front: var(--color-forest);
+  --color-nav-property: var(--color-olive);
+  --color-nav-website: #7A4B2A;
+  --color-nav-settings: #2F5D68;
+
   /* Semantic (admin) — darker shades so text meets WCAG AA on white and cream */
   --color-success: #15803D;
   --color-warning: #B45309;

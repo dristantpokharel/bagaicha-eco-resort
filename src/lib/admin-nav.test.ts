@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { activeHref, phoneNav, visibleNavGroups } from "./admin-nav";
+import { readFileSync } from "node:fs";
+import { accentOf, activeHref, GROUP_ACCENTS, NAV_GROUPS, phoneNav, visibleNavGroups } from "./admin-nav";
 
 const labels = (role: Parameters<typeof visibleNavGroups>[0]) => visibleNavGroups(role).flatMap((g) => g.items.map((i) => i.label));
 
@@ -48,5 +49,51 @@ describe("activeHref", () => {
   });
   it("doesn't match on a shared prefix", () => {
     expect(activeHref("/admin/bookingsx", hrefs)).toBeNull();
+  });
+});
+
+describe("group accents", () => {
+  it("gives each group its own accent and its own dot shape", () => {
+    expect(new Set(Object.values(GROUP_ACCENTS).map((g) => g.accent)).size).toBe(NAV_GROUPS.length);
+    expect(new Set(Object.values(GROUP_ACCENTS).map((g) => g.dot)).size).toBe(NAV_GROUPS.length);
+    for (const g of NAV_GROUPS) expect(GROUP_ACCENTS[g.label]).toBeDefined();
+  });
+
+  it("carries the accent on every visible group, and on the groups left in the phone More list", () => {
+    for (const g of visibleNavGroups("ADMIN")) expect(g.accent).toBe(GROUP_ACCENTS[g.label].accent);
+    for (const g of phoneNav("ADMIN").more) expect(g.dot).toBe(GROUP_ACCENTS[g.label].dot);
+    expect(accentOf("content").accent).toBe("website");
+    expect(accentOf("dashboard").accent).toBe("front");
+  });
+});
+
+/** WCAG 2.x contrast of the accent tokens, read from globals.css (the single place they are defined). */
+describe("accent token contrast", () => {
+  const css = readFileSync("src/app/globals.css", "utf8");
+  const token = (name: string): string => {
+    const m = new RegExp(`--color-${name}:\\s*([^;]+);`).exec(css);
+    if (!m) throw new Error(`missing token ${name}`);
+    const v = m[1].trim();
+    const ref = /^var\(--color-([\w-]+)\)$/.exec(v);
+    return ref ? token(ref[1]) : v;
+  };
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const lum = (hex: string) => {
+    const [r, g, b] = rgb(hex).map((c) => c / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const tint = (hex: string, p: number) => "#" + rgb(hex).map((c) => Math.round(c * p + 255 * (1 - p)).toString(16).padStart(2, "0")).join("");
+
+  it.each(["nav-front", "nav-property", "nav-website", "nav-settings"])("%s meets AA (4.5:1) on white and on its own tint", (name) => {
+    const color = token(name);
+    expect(ratio(color, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(color, tint(color, 0.12))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps amber and red out of the navigation accents", () => {
+    for (const name of ["nav-front", "nav-property", "nav-website", "nav-settings"]) {
+      expect([token("warning"), token("error")]).not.toContain(token(name));
+    }
   });
 });

@@ -3,18 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, CalendarDays, Ellipsis, ClipboardList, Package, ReceiptText, type LucideIcon } from "lucide-react";
-import { activeHref, type AdminSectionKey, type NavGroup, type NavItem } from "@/lib/admin-nav";
+import { Ellipsis } from "lucide-react";
+import { accentOf, activeHref, type NavGroup, type NavItem } from "@/lib/admin-nav";
+import { ACCENT_CLASSES, GroupDot, NAV_ICONS } from "@/components/admin/nav-accent";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-
-const TAB_ICONS: Partial<Record<AdminSectionKey, LucideIcon>> = {
-  dashboard: CalendarCheck,
-  bookings: ClipboardList,
-  invoices: ReceiptText,
-  calendar: CalendarDays,
-  inventory: Package,
-};
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-forest";
 
@@ -26,26 +19,39 @@ export function AdminSidebar({ groups }: { groups: NavGroup[] }) {
   return (
     <aside className="hidden w-56 shrink-0 border-r border-forest/10 bg-white p-3 md:block">
       <nav aria-label="Admin" className="space-y-5">
-        {groups.map((group) => (
-          <div key={group.label}>
-            <h2 className="px-3 pb-1 text-xs font-semibold tracking-wide text-charcoal-light uppercase">{group.label}</h2>
-            <ul className="space-y-0.5">
-              {group.items.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={item.href === active ? "page" : undefined}
-                    className={`block rounded-md px-3 py-2 text-sm transition-colors ${focus} ${
-                      item.href === active ? "bg-forest text-cream" : "text-charcoal hover:bg-forest/5 hover:text-forest"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        {groups.map((group) => {
+          const accent = ACCENT_CLASSES[group.accent];
+          return (
+            <div key={group.label}>
+              <h2 className={`flex items-center gap-2 px-3 pb-1 text-xs font-bold tracking-wide uppercase ${accent.text}`}>
+                <GroupDot accent={group.accent} shape={group.dot} />
+                {group.label}
+              </h2>
+              <ul className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = NAV_ICONS[item.key];
+                  const isActive = item.href === active;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={isActive ? "page" : undefined}
+                        className={`flex items-center gap-2.5 rounded-md border-l-4 px-3 py-2 text-sm transition-colors ${focus} ${
+                          isActive
+                            ? `${accent.border} ${accent.tint} font-bold ${accent.text}`
+                            : "border-transparent text-charcoal hover:bg-forest/5 hover:text-forest"
+                        }`}
+                      >
+                        <Icon aria-hidden="true" className={`size-4 shrink-0 ${accent.text}`} strokeWidth={isActive ? 2.5 : 1.75} />
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
       </nav>
     </aside>
   );
@@ -84,16 +90,19 @@ export function PhoneTabBar({
       >
         <ul className="flex">
           {tabs.map((item) => {
-            const Icon = TAB_ICONS[item.key] ?? ClipboardList;
+            const Icon = NAV_ICONS[item.key];
+            const group = accentOf(item.key);
+            const accent = ACCENT_CLASSES[group.accent];
             const isActive = item.href === active;
             return (
               <li key={item.href} className="min-w-0 flex-1">
                 <Link
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`${tab} ${focus} ${isActive ? "text-forest" : "text-charcoal-light"}`}
+                  className={`${tab} relative ${focus} ${isActive ? `${accent.text} font-bold ${accent.tint}` : "text-charcoal-light"}`}
                 >
-                  <Icon aria-hidden="true" className="size-6" strokeWidth={isActive ? 2.5 : 1.75} />
+                  {isActive && <span aria-hidden="true" className={`absolute inset-x-3 top-0 h-1 rounded-b ${accent.bar}`} />}
+                  <Icon aria-hidden="true" className={`size-6 ${accent.text}`} strokeWidth={isActive ? 2.5 : 1.75} />
                   {item.label}
                 </Link>
               </li>
@@ -122,24 +131,37 @@ export function PhoneTabBar({
             </button>
           </div>
           <nav aria-label="More" className="space-y-4">
-            {more.map((group) => (
-              <div key={group.label}>
-                <h3 className="pb-1 text-xs font-semibold tracking-wide text-charcoal-light uppercase">{group.label}</h3>
-                <ul className="divide-y divide-forest/10 rounded-lg border border-forest/10">
-                  {group.items.map((item) => (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        aria-current={item.href === active ? "page" : undefined}
-                        className={`flex min-h-12 items-center px-4 text-base ${focus} ${item.href === active ? "font-medium text-forest" : "text-charcoal"}`}
-                      >
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            {more.map((group) => {
+              const accent = ACCENT_CLASSES[group.accent];
+              return (
+                <div key={group.label}>
+                  <h3 className={`flex items-center gap-2 pb-1 text-xs font-bold tracking-wide uppercase ${accent.text}`}>
+                    <GroupDot accent={group.accent} shape={group.dot} />
+                    {group.label}
+                  </h3>
+                  <ul className="divide-y divide-forest/10 rounded-lg border border-forest/10">
+                    {group.items.map((item) => {
+                      const Icon = NAV_ICONS[item.key];
+                      const isActive = item.href === active;
+                      return (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href}
+                            aria-current={isActive ? "page" : undefined}
+                            className={`flex min-h-12 items-center gap-3 border-l-4 px-4 text-base ${focus} ${
+                              isActive ? `${accent.border} ${accent.tint} font-bold ${accent.text}` : "border-transparent text-charcoal"
+                            }`}
+                          >
+                            <Icon aria-hidden="true" className={`size-5 shrink-0 ${accent.text}`} strokeWidth={isActive ? 2.5 : 1.75} />
+                            {item.label}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
           </nav>
           <form action={signOut} className="mt-5 flex items-center justify-between gap-3 border-t border-forest/10 pt-4">
             <p className="min-w-0 text-sm leading-tight">
