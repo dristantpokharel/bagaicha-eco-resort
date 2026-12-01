@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { BOOKING } from "@/config/booking";
 import { db } from "@/lib/db";
-import { parseDateOnly } from "@/lib/booking/dates";
+import { parseDateOnly, toDateOnlyString } from "@/lib/booking/dates";
+import { todayInResort } from "@/lib/dates";
 import { loadStayTerms } from "@/lib/content/stay-terms";
 import { PageHeader } from "@/components/admin/page-header";
 import { NewBookingForm } from "./new-booking-form";
@@ -50,6 +51,7 @@ export default async function NewBookingPage({ searchParams }: { searchParams: P
           defaultCountryCode={BOOKING.defaultCountryCode}
           childUnderAge={childUnderAge}
           initial={initial}
+          today={toDateOnlyString(todayInResort())}
         />
       )}
     </>

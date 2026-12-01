@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select } from "@/components/ui/form";
 import { Sheet } from "@/components/ui/sheet";
+import { AdminDateRange } from "@/components/admin/date-range";
 import { formatShortDate, parseDateOnly } from "@/lib/booking/dates";
 import { BOOKING_STATUS_LABELS } from "@/lib/booking/labels";
 import { buildProposal, nightsOf, type Caps, type Proposal, type TapeBar, type TapeData, type TapeRoom } from "@/lib/booking/tape";
@@ -230,14 +231,20 @@ function PanelBody({ bar, data, caps, canBlock, onClose, onPropose }: { bar: Tap
               ))}
             </Select>
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field id="tape-in" label={isBlock ? "First blocked night" : "Check-in"}>
-              <Input id="tape-in" type="date" value={checkIn} disabled={!caps.start} onChange={(e) => setCheckIn(e.target.value)} />
-            </Field>
-            <Field id="tape-out" label={isBlock ? "Available again on" : "Check-out"}>
-              <Input id="tape-out" type="date" value={checkOut} disabled={!caps.end} onChange={(e) => setCheckOut(e.target.value)} />
-            </Field>
-          </div>
+          <AdminDateRange
+            today={data.today}
+            sheet
+            label={isBlock ? "Blocked nights" : "Stay dates"}
+            startLabel={isBlock ? "First blocked night" : "Check-in"}
+            endLabel={isBlock ? "Available again on" : "Check-out"}
+            value={{ checkIn, checkOut }}
+            onChange={(a, b) => {
+              setCheckIn(a);
+              setCheckOut(b);
+            }}
+            lockStart={!caps.start}
+            lockEnd={!caps.end}
+          />
           {bar.status === "CHECKED_IN" && <p className="text-xs text-charcoal-light">Guests are in: only the check-out can change.</p>}
           {error && <FormMessage type="error">{error}</FormMessage>}
           <Button type="submit" className="min-h-11 w-full">

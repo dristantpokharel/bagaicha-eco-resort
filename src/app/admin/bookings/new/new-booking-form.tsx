@@ -6,6 +6,7 @@ import { useActionState, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ActionMessage } from "@/components/ui/action-message";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { AdminDateRange } from "@/components/admin/date-range";
 import type { ActionResult } from "@/lib/actions";
 import { createManualBooking } from "../actions";
 
@@ -27,7 +28,9 @@ export function NewBookingForm({
   defaultCountryCode,
   childUnderAge,
   initial,
+  today,
 }: {
+  today: string;
   roomTypes: RoomTypeOption[];
   defaultCountryCode: string;
   childUnderAge: number;
@@ -52,14 +55,12 @@ export function NewBookingForm({
 
       <fieldset className="space-y-4 rounded-lg border border-forest/10 bg-white p-5">
         <legend className="px-1 font-display text-lg text-forest">Stay</legend>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="new-checkIn" label="Check-in" error={errors?.checkIn}>
-            <Input id="new-checkIn" name="checkIn" type="date" required defaultValue={initial?.checkIn} {...a11y("checkIn")} />
-          </Field>
-          <Field id="new-checkOut" label="Check-out" error={errors?.checkOut}>
-            <Input id="new-checkOut" name="checkOut" type="date" required defaultValue={initial?.checkOut} {...a11y("checkOut")} />
-          </Field>
-        </div>
+        <AdminDateRange
+          today={today}
+          names={{ checkIn: "checkIn", checkOut: "checkOut" }}
+          defaultValue={{ checkIn: initial?.checkIn, checkOut: initial?.checkOut }}
+          error={errors?.checkIn ?? errors?.checkOut}
+        />
       </fieldset>
 
       <fieldset className="space-y-4 rounded-lg border border-forest/10 bg-white p-5">

@@ -4,10 +4,11 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { ActionMessage } from "@/components/ui/action-message";
 import { Field, Input, Select } from "@/components/ui/form";
+import { AdminDateRange } from "@/components/admin/date-range";
 import type { ActionResult } from "@/lib/actions";
 import { createRoomBlock, removeRoomBlock } from "./actions";
 
-export function CreateBlockForm({ rooms }: { rooms: { id: string; label: string }[] }) {
+export function CreateBlockForm({ rooms, today }: { rooms: { id: string; label: string }[]; today: string }) {
   const [result, action, pending] = useActionState<ActionResult | null, FormData>(createRoomBlock, null);
   const errors = result && !result.ok ? result.fieldErrors : undefined;
   const a11y = (name: string) => ({
@@ -28,12 +29,17 @@ export function CreateBlockForm({ rooms }: { rooms: { id: string; label: string 
             ))}
           </Select>
         </Field>
-        <Field id="block-startDate" label="First blocked night" error={errors?.startDate}>
-          <Input id="block-startDate" name="startDate" type="date" required {...a11y("startDate")} />
-        </Field>
-        <Field id="block-endDate" label="Available again on" error={errors?.endDate} hint="Like check-out: this day is free.">
-          <Input id="block-endDate" name="endDate" type="date" required {...a11y("endDate")} />
-        </Field>
+        <div className="sm:col-span-2">
+          <AdminDateRange
+            today={today}
+            label="Blocked nights"
+            startLabel="First blocked night"
+            endLabel="Available again on"
+            names={{ checkIn: "startDate", checkOut: "endDate" }}
+            error={errors?.startDate ?? errors?.endDate}
+            hint="Like check-out: the “available again” day is free."
+          />
+        </div>
         <Field id="block-reason" label="Reason" error={errors?.reason}>
           <Input id="block-reason" name="reason" required maxLength={200} placeholder="Maintenance, owner use…" {...a11y("reason")} />
         </Field>

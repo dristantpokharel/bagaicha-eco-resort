@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { ActionMessage } from "@/components/ui/action-message";
-import { Field, Input, Textarea } from "@/components/ui/form";
+import { Field, Textarea } from "@/components/ui/form";
+import { AdminDateRange } from "@/components/admin/date-range";
 import type { ActionResult } from "@/lib/actions";
 import { updateReservation } from "../actions";
 
@@ -16,13 +17,9 @@ export type ReservationEditValues = {
 };
 
 /** Dates move for every open room together. Which dates can change depends on the rooms' states; the server enforces the same. */
-export function ReservationEditForm({ values, flags }: { values: ReservationEditValues; flags: { checkIn: boolean; checkOut: boolean } }) {
+export function ReservationEditForm({ values, flags, today }: { values: ReservationEditValues; flags: { checkIn: boolean; checkOut: boolean }; today: string }) {
   const [result, action, pending] = useActionState<ActionResult | null, FormData>(updateReservation, null);
   const errors = result && !result.ok ? result.fieldErrors : undefined;
-  const a11y = (name: string) => ({
-    "aria-invalid": errors?.[name] ? true : undefined,
-    "aria-describedby": errors?.[name] ? `edit-${name}-error` : undefined,
-  });
 
   return (
     <form action={action} className="space-y-4" noValidate>
@@ -30,18 +27,15 @@ export function ReservationEditForm({ values, flags }: { values: ReservationEdit
       <ActionMessage result={result} />
 
       {(flags.checkIn || flags.checkOut) && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {flags.checkIn && (
-            <Field id="edit-checkIn" label="Check-in" error={errors?.checkIn} hint="Moves every open room.">
-              <Input id="edit-checkIn" name="checkIn" type="date" defaultValue={values.checkIn} required {...a11y("checkIn")} />
-            </Field>
-          )}
-          {flags.checkOut && (
-            <Field id="edit-checkOut" label="Check-out" error={errors?.checkOut} hint="Moves every open room.">
-              <Input id="edit-checkOut" name="checkOut" type="date" defaultValue={values.checkOut} required {...a11y("checkOut")} />
-            </Field>
-          )}
-        </div>
+        <AdminDateRange
+          today={today}
+          names={{ checkIn: "checkIn", checkOut: "checkOut" }}
+          defaultValue={{ checkIn: values.checkIn, checkOut: values.checkOut }}
+          lockStart={!flags.checkIn}
+          lockEnd={!flags.checkOut}
+          error={errors?.checkIn ?? errors?.checkOut}
+          hint={!flags.checkIn ? "The guests are in, so only the check-out can change. Moves every open room." : "Moves every open room."}
+        />
       )}
 
       <Field id="edit-requests" label="Guest's special requests" error={errors?.specialRequests}>

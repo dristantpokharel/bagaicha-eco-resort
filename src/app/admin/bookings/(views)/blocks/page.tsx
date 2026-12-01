@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePagePermission } from "@/lib/auth";
 import { formatDateTime, todayInResort } from "@/lib/dates";
-import { formatStayDate } from "@/lib/booking/dates";
+import { formatStayDate, toDateOnlyString } from "@/lib/booking/dates";
 import { buttonClasses } from "@/components/ui/button";
 import { CreateBlockForm, RemoveBlockButton } from "./block-forms";
 
@@ -47,7 +47,7 @@ export default async function BlocksPage({ searchParams }: { searchParams: Promi
         {rooms.length === 0 ? (
           <p className="text-sm text-charcoal-light">There are no active rooms yet. Add rooms under Rooms first.</p>
         ) : (
-          <CreateBlockForm rooms={rooms.map((r) => ({ id: r.id, label: `${r.roomType.name}: ${r.name}` }))} />
+          <CreateBlockForm today={toDateOnlyString(todayInResort())} rooms={rooms.map((r) => ({ id: r.id, label: `${r.roomType.name}: ${r.name}` }))} />
         )}
       </section>
 

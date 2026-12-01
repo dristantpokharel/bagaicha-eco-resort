@@ -244,6 +244,7 @@ export default async function ReservationPage({
                 internalNotes: reservation.internalNotes ?? "",
               }}
               flags={dateFlags}
+              today={toDateOnlyString(todayInResort())}
             />
           </Card>
         </div>
