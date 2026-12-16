@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { logActivity } from "@/lib/activity-log";
 import { enquirySchema } from "@/lib/booking/schemas";
 import { notifyNewEnquiry } from "@/lib/email/booking-emails";
+import { notifyTelegram } from "@/lib/notify/notify";
 import { clientIpFromHeaders, hitRateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import { turnstileErrorMessage, verifyTurnstile } from "@/lib/turnstile";
 
@@ -59,11 +60,8 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     });
 
     // Saved. A failed alert email is logged but must not turn this into an error for the guest.
-    try {
-      await notifyNewEnquiry(enquiry.id);
-    } catch {
-      // logged inside notifyNewEnquiry where possible
-    }
+    // The email and Telegram alerts are independent; neither can fail the request. Failures are logged inside them.
+    await Promise.allSettled([notifyNewEnquiry(enquiry.id), notifyTelegram("enquiry", enquiry.id)]);
     return { ok: true };
   } catch (error) {
     const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";

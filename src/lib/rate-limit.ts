@@ -8,6 +8,8 @@ export const RATE_LIMITS = {
   availability: { limit: 60, windowSeconds: 10 * 60 },
   loginIp: { limit: 10, windowSeconds: 15 * 60 },
   loginEmail: { limit: 5, windowSeconds: 15 * 60 },
+  /** The admin's "Send test message" button. */
+  notifyTest: { limit: 3, windowSeconds: 10 * 60 },
 } as const satisfies Record<string, { limit: number; windowSeconds: number }>;
 
 export type RateLimitBucket = keyof typeof RATE_LIMITS;

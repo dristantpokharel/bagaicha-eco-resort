@@ -24,6 +24,7 @@ export const ADMIN_SECTIONS = {
   content: { href: "/admin/content", label: "Content", permission: "content.manage", phase: 5 },
   media: { href: "/admin/media", label: "Media", permission: "media.manage", phase: 2 },
   users: { href: "/admin/users", label: "Users", permission: "users.manage" },
+  alerts: { href: "/admin/alerts", label: "Alerts", permission: "alerts.manage" },
   activityLog: { href: "/admin/activity", label: "Activity log", permission: "activityLog.view" },
   profile: { href: "/admin/profile", label: "Your profile" },
 } as const satisfies Record<string, AdminSection>;
@@ -35,7 +36,7 @@ export const NAV_GROUPS: readonly { label: string; keys: readonly AdminSectionKe
   { label: "Front desk", keys: ["dashboard", "bookings", "calendar", "invoices", "housekeeping", "guests", "enquiries"] },
   { label: "Property", keys: ["rooms", "inventory"] },
   { label: "Website", keys: ["content", "media"] },
-  { label: "Settings", keys: ["users", "activityLog", "profile"] },
+  { label: "Settings", keys: ["users", "alerts", "activityLog", "profile"] },
 ];
 
 /** The phone tab bar; everything else sits behind "More". */

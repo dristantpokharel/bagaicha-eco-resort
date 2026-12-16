@@ -33,6 +33,7 @@ import {
 import { resolutionEmail } from "@/lib/booking/reservation-status";
 import { editableFlags, permissionForTransition, reservationDateFlags } from "@/lib/booking/status";
 import { notifyReservation, type NotifyOutcome } from "@/lib/email/booking-emails";
+import { notifyTelegram } from "@/lib/notify/notify";
 import { formatNpr } from "@/lib/money";
 import {
   cancelLineSchema,
@@ -74,11 +75,10 @@ async function emailIfResolved(reservationId: string): Promise<NotifyOutcome | n
   const lines = await db.booking.findMany({ where: { reservationId }, select: { status: true } });
   const kind = resolutionEmail(lines);
   if (!kind) return "none";
-  try {
-    return await notifyReservation(kind, reservationId);
-  } catch {
-    return null;
-  }
+  // A fully cancelled reservation also goes to Telegram, alongside (and independent of) the guest email.
+  const telegram = kind === "cancelled" ? notifyTelegram("cancellation", reservationId) : Promise.resolve();
+  const [email] = await Promise.allSettled([notifyReservation(kind, reservationId), telegram]);
+  return email.status === "fulfilled" ? email.value : null;
 }
 
 // ─── Create ──────────────────────────────────────────────────────────────────
@@ -144,7 +144,8 @@ export async function createManualBooking(_prev: ActionResult | null, formData: 
     }
 
     if (createdId) {
-      const outcome = await emailIfResolved(createdId);
+      // A manual booking is announced like a website request; it never affects the booking or the guest email.
+      const [outcome] = await Promise.all([emailIfResolved(createdId), notifyTelegram("request", createdId)]);
       emailed = outcome === "none" ? "none" : !outcome || outcome.guest === "failed" ? "failed" : outcome.guest;
     }
     revalidateAdmin();

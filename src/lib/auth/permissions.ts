@@ -28,6 +28,7 @@ export const ROLE_PERMISSIONS = {
     "guestRegister.skip",
     "guestRegister.reveal",
     "guestRegister.report",
+    "alerts.manage",
   ],
   ADMIN: [
     "content.manage",
@@ -50,6 +51,7 @@ export const ROLE_PERMISSIONS = {
     "guestRegister.skip",
     "guestRegister.reveal",
     "guestRegister.report",
+    "alerts.manage",
   ],
   STAFF: [
     "bookings.manage",

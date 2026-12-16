@@ -10,6 +10,7 @@ import { validateSplit } from "@/lib/booking/multi-room";
 import { validateStay } from "@/lib/booking/rules";
 import { publicBookingSchema } from "@/lib/booking/schemas";
 import { notifyReservation } from "@/lib/email/booking-emails";
+import { notifyTelegram } from "@/lib/notify/notify";
 import { clientIpFromHeaders, hitRateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import { turnstileErrorMessage, verifyTurnstile } from "@/lib/turnstile";
 
@@ -108,12 +109,10 @@ export async function submitBookingRequest(
 
     // The reservation is saved; email trouble must never undo it or hide the reference.
     let guestEmail: "sent" | "failed" = "failed";
-    try {
-      const outcome = await notifyReservation("received", reservation.id);
-      guestEmail = outcome.guest === "sent" ? "sent" : "failed";
-    } catch {
-      // logged inside notifyReservation where possible
-    }
+    // The Telegram alert runs alongside the email and cannot affect it (notifyTelegram never throws).
+    const [emailed] = await Promise.allSettled([notifyReservation("received", reservation.id), notifyTelegram("request", reservation.id)]);
+    // Email failures are logged inside notifyReservation where possible.
+    if (emailed.status === "fulfilled") guestEmail = emailed.value.guest === "sent" ? "sent" : "failed";
     return {
       ok: true,
       reference: reservation.reference,

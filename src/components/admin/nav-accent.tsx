@@ -1,5 +1,5 @@
 import {
-  Activity, Boxes, BrushCleaning, CalendarCheck, CalendarDays, ClipboardList, FileImage, Hotel, MessageSquare,
+  Activity, Bell, Boxes, BrushCleaning, CalendarCheck, CalendarDays, ClipboardList, FileImage, Hotel, MessageSquare,
   PanelsTopLeft, ReceiptText, UserCircle, Users, UsersRound, type LucideIcon,
 } from "lucide-react";
 import type { AdminSectionKey, DotShape, GroupAccent } from "@/lib/admin-nav";
@@ -42,6 +42,7 @@ export const NAV_ICONS: Record<AdminSectionKey, LucideIcon> = {
   content: PanelsTopLeft,
   media: FileImage,
   users: UsersRound,
+  alerts: Bell,
   activityLog: Activity,
   profile: UserCircle,
 };

@@ -8,7 +8,7 @@ describe("visibleNavGroups", () => {
   it("shows a superuser everything, in group order", () => {
     expect(visibleNavGroups("SUPERUSER").map((g) => g.label)).toEqual(["Front desk", "Property", "Website", "Settings"]);
     expect(labels("SUPERUSER")).toEqual([
-      "Today", "Bookings", "Calendar", "Invoices", "Housekeeping", "Guests", "Enquiries", "Rooms", "Inventory", "Content", "Media", "Users", "Activity log", "Your profile",
+      "Today", "Bookings", "Calendar", "Invoices", "Housekeeping", "Guests", "Enquiries", "Rooms", "Inventory", "Content", "Media", "Users", "Alerts", "Activity log", "Your profile",
     ]);
   });
 
@@ -28,7 +28,7 @@ describe("phoneNav", () => {
     const { tabs, more } = phoneNav("ADMIN");
     expect(tabs.map((t) => t.label)).toEqual(["Today", "Bookings", "Calendar", "Inventory"]);
     const moreLabels = more.flatMap((g) => g.items.map((i) => i.label));
-    expect(moreLabels).toEqual(["Invoices", "Housekeeping", "Guests", "Enquiries", "Rooms", "Content", "Media", "Activity log", "Your profile"]);
+    expect(moreLabels).toEqual(["Invoices", "Housekeeping", "Guests", "Enquiries", "Rooms", "Content", "Media", "Alerts", "Activity log", "Your profile"]);
   });
 
   it("keeps the profile reachable for staff", () => {
